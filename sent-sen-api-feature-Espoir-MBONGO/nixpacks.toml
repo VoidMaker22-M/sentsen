@@ -1,0 +1,20 @@
+[phases.setup] 
+nixPkgs = [
+  "php82", 
+  "php82Packages.composer", 
+  "php82Extensions.pdo",
+  "php82Extensions.pgsql", 
+  "php82Extensions.pdo_pgsql", 
+  "php82Extensions.intl", 
+  "php82Extensions.mbstring"
+] 
+
+[phases.install] 
+cmds = [ 
+  "composer install --no-dev --optimize-autoloader --no-interaction --ignore-platform-req=ext-redis"
+]
+
+[phases.build] 
+cmds = [ 
+  "php bin/console cache:clear --env=prod --no-interaction --no-warmup"
+]

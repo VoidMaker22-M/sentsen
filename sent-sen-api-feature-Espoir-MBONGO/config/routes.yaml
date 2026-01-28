@@ -1,0 +1,29 @@
+controllers:
+    resource:
+        path: ../src/Controller/
+        namespace: App\Controller
+    type: attribute
+
+# Route de login JWT (gérée par le firewall)
+api_login_check:
+    path: /api/auth/login
+    methods: [POST]
+    # Pas de controller nécessaire, le firewall json_login s'en charge
+
+# Route pour le Refresh Token
+api_refresh_token:
+    path: /api/token/refresh
+    controller: gesdinet.jwtrefreshtoken::refresh
+
+# Documentation API Swagger
+app.swagger_ui:
+    path: /api/docs
+    methods: GET
+    defaults:
+        _controller: nelmio_api_doc.controller.swagger_ui
+
+app.swagger:
+    path: /api/docs.json
+    methods: GET
+    defaults:
+        _controller: nelmio_api_doc.controller.swagger

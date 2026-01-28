@@ -1,0 +1,67 @@
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+
+# Put parameters here that don't need to change on each machine where the app is deployed
+
+parameters:
+
+services:
+    # default configuration for services in *this* file
+    _defaults:
+        autowire: true      # Automatically injects dependencies in your services.
+        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+
+    # makes classes in src/ available to be used as services
+    # this creates a service per class whose id is the fully-qualified class name
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    # add more service definitions when explicit configuration is needed
+    # ⚠️ Important : ceci permet l'injection d'arguments ($em, $hasher, etc.) dans tes contrôleurs
+    App\Controller\:
+        resource: '../src/Controller/'
+        tags: ['controller.service_arguments']
+
+    # Service Cloudinary
+    App\Service\CloudinaryService:
+        arguments:
+            $cloudinaryUrl: '%env(CLOUDINARY_URL)%'
+
+    #Services Paytech
+    # PayTech Service
+    App\Service\PayTechService:
+        arguments:
+            $httpClient: '@http_client'
+            $logger: '@logger'
+            $paytechApiKey: '%env(PAYTECH_API_KEY)%'
+            $paytechApiSecret: '%env(PAYTECH_API_SECRET)%'
+            $paytechEnv: '%env(PAYTECH_ENV)%'
+            $appUrl: '%env(APP_URL)%'
+    
+    # Payment Webhook Service
+    App\Service\PaymentWebhookService:
+        arguments:
+            $em: '@doctrine.orm.entity_manager'
+            $paiementRepository: '@App\Repository\PaiementRepository'
+            $commandeRepository: '@App\Repository\CommandeRepository'
+            $payTechService: '@App\Service\PayTechService'
+            $logger: '@logger'
+    
+    # Service FCM avec injection du chemin du projet
+    App\Service\FcmService:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
+            $firebaseCredsBase64: '%env(default::FIREBASE_CREDENTIALS_BASE64)%'
+
+    # ==========================================
+    # ENREGISTREMENT MANUEL DE TOUS LES LISTENERS
+    # ==========================================
+    
+    #  Listener générique pour exceptions
+    App\EventListener\ExceptionListener:
+        tags:
+            - { name: kernel.event_listener, event: kernel.exception }

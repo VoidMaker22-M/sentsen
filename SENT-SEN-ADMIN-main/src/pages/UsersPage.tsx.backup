@@ -1,0 +1,190 @@
+/**
+ * Page : Gestion des utilisateurs
+ */
+
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { adminUsersApi } from '@/api/admin.api';
+import { User, UserListFilters, AdminActionRequest } from '@/types';
+import { DataTable } from '@/components/DataTable';
+import { ActionModal } from '@/components/ActionModal';
+import { ErrorDisplay } from '@/components/ErrorDisplay';
+import { FilterBar, FilterField } from '@/components/FilterBar';
+import { LoadingSpinner } from '@/components/LoadingSpinner';
+import { Button } from '@/components/Button';
+import { Badge } from '@/components/Badge';
+import { Select } from '@/components/Select';
+import { Input } from '@/components/Input';
+
+export function UsersPage() {
+  const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [filters, setFilters] = useState<UserListFilters>({});
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [modalAction, setModalAction] = useState<'suspend' | 'restore' | null>(null);
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['users', page, limit, filters],
+    queryFn: () => adminUsersApi.list({ ...filters, page, limit }).then((res) => res.data),
+  });
+
+  const suspendMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: AdminActionRequest }) =>
+      adminUsersApi.suspend(id, data).then((res) => res.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      setModalAction(null);
+      setSelectedUser(null);
+    },
+  });
+
+  const restoreMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: AdminActionRequest }) =>
+      adminUsersApi.restore(id, data).then((res) => res.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      setModalAction(null);
+      setSelectedUser(null);
+    },
+  });
+
+  const handleSuspend = (user: User) => {
+    setSelectedUser(user);
+    setModalAction('suspend');
+  };
+
+  const handleRestore = (user: User) => {
+    setSelectedUser(user);
+    setModalAction('restore');
+  };
+
+  const handleModalConfirm = async (motif: string) => {
+    if (!selectedUser) return;
+
+    if (modalAction === 'suspend') {
+      await suspendMutation.mutateAsync({ id: selectedUser.id, data: { motif } });
+    } else if (modalAction === 'restore') {
+      await restoreMutation.mutateAsync({ id: selectedUser.id, data: { motif } });
+    }
+  };
+
+  if (error) {
+    return <ErrorDisplay error={error} title="Erreur lors du chargement des utilisateurs" />;
+  }
+
+  return (
+    <div style={{ animation: 'fadeIn var(--transition-base)' }}>
+
+      <FilterBar>
+        <FilterField label="Rôle">
+          <Select
+            value={filters.role || ''}
+            onChange={(e) =>
+              setFilters({ ...filters, role: e.target.value as UserListFilters['role'] || undefined })
+            }
+            options={[
+              { value: '', label: 'Tous' },
+              { value: 'ROLE_CLIENT', label: 'Client' },
+              { value: 'ROLE_ENSEIGNE', label: 'Enseigne' },
+              { value: 'ROLE_LIVREUR', label: 'Livreur' },
+              { value: 'ROLE_ADMIN', label: 'Admin' },
+            ]}
+            style={{ marginBottom: 0 }}
+          />
+        </FilterField>
+
+        <FilterField label="Recherche" fullWidth>
+          <Input
+            type="text"
+            value={filters.q || ''}
+            onChange={(e) => setFilters({ ...filters, q: e.target.value || undefined })}
+            placeholder="Email ou téléphone"
+            style={{ marginBottom: 0 }}
+          />
+        </FilterField>
+
+        <FilterField label="Statut">
+          <Select
+            value={filters.isActive === undefined ? '' : filters.isActive ? 'true' : 'false'}
+            onChange={(e) => {
+              const value = e.target.value;
+              setFilters({
+                ...filters,
+                isActive: value === '' ? undefined : value === 'true',
+              });
+            }}
+            options={[
+              { value: '', label: 'Tous' },
+              { value: 'true', label: 'Actif' },
+              { value: 'false', label: 'Inactif' },
+            ]}
+            style={{ marginBottom: 0 }}
+          />
+        </FilterField>
+      </FilterBar>
+
+      {isLoading ? (
+        <LoadingSpinner />
+      ) : (
+        <DataTable
+          data={data}
+          isLoading={isLoading}
+          currentPage={page}
+          currentLimit={limit}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
+          renderHeader={() => (
+            <>
+              <th style={{ padding: '0.75rem', textAlign: 'left' }}>ID</th>
+              <th style={{ padding: '0.75rem', textAlign: 'left' }}>Email</th>
+              <th style={{ padding: '0.75rem', textAlign: 'left' }}>Téléphone</th>
+              <th style={{ padding: '0.75rem', textAlign: 'left' }}>Rôles</th>
+              <th style={{ padding: '0.75rem', textAlign: 'left' }}>Statut</th>
+              <th style={{ padding: '0.75rem', textAlign: 'left' }}>Actions</th>
+            </>
+          )}
+          renderRow={(user: User) => (
+            <>
+              <td style={{ padding: 'var(--spacing-md)', color: 'var(--color-gray-900)' }}>{user.id}</td>
+              <td style={{ padding: 'var(--spacing-md)', color: 'var(--color-gray-900)' }}>{user.email}</td>
+              <td style={{ padding: 'var(--spacing-md)', color: 'var(--color-gray-900)' }}>{user.telephone}</td>
+              <td style={{ padding: 'var(--spacing-md)', color: 'var(--color-gray-700)', fontSize: 'var(--font-size-sm)' }}>{user.roles.join(', ')}</td>
+              <td style={{ padding: 'var(--spacing-md)' }}>
+                <Badge variant={user.isActive ? 'success' : 'error'}>
+                  {user.isActive ? 'Actif' : 'Inactif'}
+                </Badge>
+              </td>
+              <td style={{ padding: 'var(--spacing-md)' }}>
+                {user.isActive ? (
+                  <Button variant="danger" size="sm" onClick={() => handleSuspend(user)}>
+                    Suspendre
+                  </Button>
+                ) : (
+                  <Button variant="success" size="sm" onClick={() => handleRestore(user)}>
+                    Restaurer
+                  </Button>
+                )}
+              </td>
+            </>
+          )}
+        />
+      )}
+
+      {modalAction && selectedUser && (
+        <ActionModal
+          isOpen={true}
+          onClose={() => {
+            setModalAction(null);
+            setSelectedUser(null);
+          }}
+          onConfirm={handleModalConfirm}
+          title={modalAction === 'suspend' ? 'Suspendre l\'utilisateur' : 'Restaurer l\'utilisateur'}
+          message={`Êtes-vous sûr de vouloir ${modalAction === 'suspend' ? 'suspendre' : 'restaurer'} l'utilisateur ${selectedUser.email} ?`}
+          isLoading={suspendMutation.isPending || restoreMutation.isPending}
+          actionLabel={modalAction === 'suspend' ? 'Suspendre' : 'Restaurer'}
+        />
+      )}
+    </div>
+  );
+}

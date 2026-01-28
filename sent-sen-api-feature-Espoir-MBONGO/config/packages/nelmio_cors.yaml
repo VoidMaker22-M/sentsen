@@ -1,0 +1,16 @@
+nelmio_cors:
+  defaults:
+    origin_regex: true
+    allow_credentials: true
+    allow_origin: ['*']  # ← Autorise TOUTES les origines en développement
+    allow_headers: ['Content-Type', 'Authorization', 'X-Requested-With', 'Idempotency-Key', 'Accept', 'Origin']
+    allow_methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
+    expose_headers: ['Content-Length', 'Content-Type']
+    max_age: 3600
+  paths:
+    '^/api':
+      allow_origin: ['*']  # ← Autorise tout pour /api en dev
+      allow_credentials: true
+      allow_headers: ['*']
+      allow_methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
+      max_age: 3600

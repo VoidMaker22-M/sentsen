@@ -1,0 +1,38 @@
+# config/packages/nelmio_api_doc.yaml
+nelmio_api_doc:
+    documentation:
+        info:
+            title: SENT-SEN API
+            description: API Backend pour l'application SENT-SEN
+            version: 1.0.0
+        paths:
+            /api/auth/login:
+                post:
+                    tags:
+                        - Authentification
+                    summary: Login utilisateur
+                    requestBody:
+                        required: true
+                        content:
+                            application/json:
+                                schema:
+                                    type: object
+                                    properties:
+                                        email:
+                                            type: string
+                                        password:
+                                            type: string
+                    responses:
+                        '200':
+                            description: Token JWT retourné
+        components:
+            securitySchemes:
+                Bearer:
+                    type: http
+                    scheme: bearer
+                    bearerFormat: JWT
+        security:
+            - Bearer: []
+    areas:
+        path_patterns:
+            - ^/api(?!/docs$)

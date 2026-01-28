@@ -1,0 +1,73 @@
+# config/packages/security.yaml
+security:
+
+  password_hashers:
+    Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+  role_hierarchy:
+    ROLE_ENSEIGNE: [ROLE_USER]
+    ROLE_LIVREUR: [ROLE_USER]
+    ROLE_ADMIN: [ROLE_ENSEIGNE, ROLE_LIVREUR, ROLE_USER]
+
+  providers:
+    app_user_provider:
+      entity:
+        class: App\Entity\User
+        property: email
+
+  firewalls:
+    dev:
+      pattern: ^/(_(profiler|wdt)|css|images|js)/
+      security: false
+
+    login:
+      pattern: ^/api/auth/login
+      stateless: true
+      json_login:
+        check_path: /api/auth/login
+        username_path: email
+        password_path: password
+        success_handler: lexik_jwt_authentication.handler.authentication_success
+        failure_handler: lexik_jwt_authentication.handler.authentication_failure
+
+    # REFRESH TOKEN
+    refresh:
+      pattern: ^/api/token/refresh
+      stateless: true
+      refresh_jwt: ~
+
+    api:
+      pattern: ^/api
+      stateless: true
+      jwt: ~
+
+  access_control:
+
+    # Routes publiques avant les autres 
+    - { path: ^/api/auth/register, roles: PUBLIC_ACCESS, methods: [POST] }
+    - { path: ^/api/auth/login,   roles: PUBLIC_ACCESS, methods: [POST] }
+    - { path: ^/api/token/refresh, roles: PUBLIC_ACCESS, methods: [POST] }
+    - { path: ^/api/paiement/success, roles: PUBLIC_ACCESS }
+    - { path: ^/api/paiement/cancel, roles: PUBLIC_ACCESS }
+    - { path: ^/webhooks, roles: PUBLIC_ACCESS }
+
+    # Routes publiques pour consultation
+    - { path: ^/api/categories, roles: PUBLIC_ACCESS, methods: [GET] }
+    - { path: ^/api/produits, roles: PUBLIC_ACCESS, methods: [GET] }
+    - { path: ^/api/enseignes, roles: PUBLIC_ACCESS, methods: [GET] }
+    - { path: ^/api/produits/\d+$, roles: PUBLIC_ACCESS, methods: [GET] }
+
+    #Toutes les autres API nécessitent une authentification
+    - { path: ^/api/admin,        roles: ROLE_ADMIN }
+    - { path: ^/api/enseignes,    roles: ROLE_ENSEIGNE }
+    - { path: ^/api,              roles: IS_AUTHENTICATED_FULLY }
+
+when@test:
+    security:
+        password_hashers:
+            
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4 # Lowest possible value for bcrypt
+                time_cost: 3 # Lowest possible value for argon
+                memory_cost: 10 # Lowest possible value for argon

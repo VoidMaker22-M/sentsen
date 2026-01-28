@@ -1,0 +1,12 @@
+gesdinet_jwt_refresh_token:
+    # Durée de vie du refresh token (30 jours = 2592000 secondes)
+    ttl: 2592000
+    
+    # Renouveler le refresh token à chaque utilisation
+    ttl_update: true
+    
+    # Nom du paramètre dans la requête
+    token_parameter_name: refresh_token
+    
+    # Firewall à utiliser
+    firewall: api

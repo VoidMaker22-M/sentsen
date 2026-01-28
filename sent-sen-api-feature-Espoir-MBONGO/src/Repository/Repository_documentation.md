@@ -1,0 +1,3 @@
+# WARNINGS
+## LES FICHIERS DU PACKAGES REPOSITORY NE DOIVENT EN AUCUN CAS ETRE MODIFIER MANUELLEMENT
+Ces fichiers permettent la manipulation des données sont en bases. Celà offre une sécurité et empêche que les utilisateurs puissent toucher directement à la base de données. Ces fichiers ont été crée automatiquement grâce à Symfony et ont leur configuration de base. Chaque fichier est rattaché à une entité dans le package `/src/Entity/`. 
